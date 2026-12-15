@@ -200,8 +200,8 @@ public class BuildWeb {
         File index = new File(OUTPUT_DIR, "webapp/index.html");
         try {
             String source = Files.readString(index.toPath(), StandardCharsets.UTF_8);
-            String mobileViewport = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover\">\\n" +
-                    "<style>html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}#canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;display:block;touch-action:none}</style>\\n";
+            String mobileViewport = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover\">\n" +
+                    "<style>@media (max-width: 767px), (pointer: coarse){html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}#canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;display:block;touch-action:none}}</style>\n";
             if (!source.contains("name=\"viewport\"")) source = source.replace("</head>", mobileViewport + "</head>");
             if (!source.contains("rel=\\\"icon\\\"")) {
                 source = source.replace("</head>", "<link rel=\\\"icon\\\" href=\\\"data:,\\\">\n</head>");
