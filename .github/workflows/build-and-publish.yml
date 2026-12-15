@@ -131,6 +131,20 @@ jobs:
           file_utils.write_text(fu)
           print("Verified browser save path explicitly calls Bundle.write(bundle, output, false)")
 
+          # The browser build runs its game loop on the single browser event thread.
+          # TeaVM exposes the logical actor-thread name here, but there is no separate
+          # render thread to marshal text measurement onto. Keep the native guard intact.
+          rendered_text = root / "SPD-classes/src/main/java/com/watabou/noosa/RenderedText.java"
+          rt = rendered_text.read_text()
+          old_guard = 'if (Thread.currentThread().getName().equals("SHPD Actor Thread")) {'
+          new_guard = 'if (!DeviceCompat.isWeb() && Thread.currentThread().getName().equals("SHPD Actor Thread")) {'
+          if old_guard in rt:
+              rt = rt.replace(old_guard, new_guard, 1)
+          elif new_guard not in rt:
+              raise SystemExit("RenderedText actor-thread guard did not match expected 4.0.3 source")
+          rendered_text.write_text(rt)
+          print("Adjusted RenderedText thread guard for single-threaded browser runtime")
+
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
           # FloatBuffer geometry through a reusable GL_ARRAY_BUFFER on web only.
           noosa = root / "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
