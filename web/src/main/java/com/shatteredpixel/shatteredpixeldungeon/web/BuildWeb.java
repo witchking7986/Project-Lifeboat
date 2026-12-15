@@ -203,55 +203,53 @@ public class BuildWeb {
             if (!source.contains("rel=\\\"icon\\\"")) {
                 source = source.replace("</head>", "<link rel=\\\"icon\\\" href=\\\"data:,\\\">\n</head>");
             }
-            String diagnostic = """
-                    <script>
-                    (function () {
-                      var panel, output;
-                      function show(title, detail) {
-                        if (!panel) {
-                          panel = document.createElement('div');
-                          panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#160d0d;color:#fff;border:2px solid #e45b5b;border-radius:8px;padding:14px;font:14px monospace;overflow:auto;white-space:pre-wrap;';
-                          var heading = document.createElement('div');
-                          heading.textContent = 'PROJECT LIFEBOAT — STARTUP ERROR';
-                          heading.style.cssText = 'font:bold 17px sans-serif;color:#ff7777;margin-bottom:10px;';
-                          output = document.createElement('pre');
-                          output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;';
-                          var hint = document.createElement('div');
-                          hint.textContent = 'Please copy or tell ChatGPT the error text below.';
-                          hint.style.cssText = 'margin-top:12px;color:#ddd;font:14px sans-serif;';
-                          panel.appendChild(heading); panel.appendChild(output); panel.appendChild(hint);
-                          document.body.appendChild(panel);
-                        }
-                        output.textContent += (output.textContent ? '\\n\\n' : '') + title + '\\n' + String(detail || '');
-                      }
-                      var oldGroup = console.groupCollapsed;
-                      console.groupCollapsed = function () {
-                        var title = Array.prototype.join.call(arguments, ' ');
-                        if (/Fatal Error/i.test(title)) show(title, 'The game failed while starting. More details may follow.');
-                        if (oldGroup) oldGroup.apply(console, arguments);
-                      };
-                      var oldLog = console.log;
-                      console.log = function () {
-                        if (panel) {
-                          var parts = Array.prototype.map.call(arguments, function (v) {
-                            if (v && v.stack) return v.stack;
-                            try { return typeof v === 'string' ? v : JSON.stringify(v); }
-                            catch (e) { return String(v); }
-                          });
-                          show('Error details', parts.join(' '));
-                        }
-                        if (oldLog) oldLog.apply(console, arguments);
-                      };
-                      window.addEventListener('error', function (e) {
-                        show('Browser error', (e.message || 'Unknown error') + '\\n' + (e.filename || '') + ':' + (e.lineno || ''));
-                      });
-                      window.addEventListener('unhandledrejection', function (e) {
-                        var r = e.reason;
-                        show('Unhandled promise rejection', r && r.stack ? r.stack : String(r));
-                      });
-                    })();
-                    </script>
-                    """;
+            String diagnostic = "<script>\n" +
+                    "(function () {\n" +
+                    "  var panel, output;\n" +
+                    "  function show(title, detail) {\n" +
+                    "    if (!panel) {\n" +
+                    "      panel = document.createElement('div');\n" +
+                    "      panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#160d0d;color:#fff;border:2px solid #e45b5b;border-radius:8px;padding:14px;font:14px monospace;overflow:auto;white-space:pre-wrap;';\n" +
+                    "      var heading = document.createElement('div');\n" +
+                    "      heading.textContent = 'PROJECT LIFEBOAT — STARTUP ERROR';\n" +
+                    "      heading.style.cssText = 'font:bold 17px sans-serif;color:#ff7777;margin-bottom:10px;';\n" +
+                    "      output = document.createElement('pre');\n" +
+                    "      output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;';\n" +
+                    "      var hint = document.createElement('div');\n" +
+                    "      hint.textContent = 'Please copy or tell ChatGPT the error text below.';\n" +
+                    "      hint.style.cssText = 'margin-top:12px;color:#ddd;font:14px sans-serif;';\n" +
+                    "      panel.appendChild(heading); panel.appendChild(output); panel.appendChild(hint);\n" +
+                    "      document.body.appendChild(panel);\n" +
+                    "    }\n" +
+                    "    output.textContent += (output.textContent ? '\\\\n\\\\n' : '') + title + '\\\\n' + String(detail || '');\n" +
+                    "  }\n" +
+                    "  var oldGroup = console.groupCollapsed;\n" +
+                    "  console.groupCollapsed = function () {\n" +
+                    "    var title = Array.prototype.join.call(arguments, ' ');\n" +
+                    "    if (/Fatal Error/i.test(title)) show(title, 'The game failed while starting. More details may follow.');\n" +
+                    "    if (oldGroup) oldGroup.apply(console, arguments);\n" +
+                    "  };\n" +
+                    "  var oldLog = console.log;\n" +
+                    "  console.log = function () {\n" +
+                    "    if (panel) {\n" +
+                    "      var parts = Array.prototype.map.call(arguments, function (v) {\n" +
+                    "        if (v && v.stack) return v.stack;\n" +
+                    "        try { return typeof v === 'string' ? v : JSON.stringify(v); }\n" +
+                    "        catch (e) { return String(v); }\n" +
+                    "      });\n" +
+                    "      show('Error details', parts.join(' '));\n" +
+                    "    }\n" +
+                    "    if (oldLog) oldLog.apply(console, arguments);\n" +
+                    "  };\n" +
+                    "  window.addEventListener('error', function (e) {\n" +
+                    "    show('Browser error', (e.message || 'Unknown error') + '\\\\n' + (e.filename || '') + ':' + (e.lineno || ''));\n" +
+                    "  });\n" +
+                    "  window.addEventListener('unhandledrejection', function (e) {\n" +
+                    "    var r = e.reason;\n" +
+                    "    show('Unhandled promise rejection', r && r.stack ? r.stack : String(r));\n" +
+                    "  });\n" +
+                    "})();\n" +
+                    "</script>\n";
             if (!source.contains("PROJECT LIFEBOAT — STARTUP ERROR")) {
                 source = source.replace("</head>", diagnostic + "\n</head>");
             }
