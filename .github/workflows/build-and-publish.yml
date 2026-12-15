@@ -63,7 +63,27 @@ jobs:
                   raise SystemExit("DeviceCompat source did not match the expected 4.0.3 baseline")
               s = s.replace(class_marker, class_marker + "\n\tprivate static boolean web;\n\tpublic static void setWeb(boolean value) { web = value; }\n\tpublic static boolean isWeb() { return web; }", 1)
               s = s.replace(desktop_old, "return web || " + desktop_old[len("return "):], 1)
+          # The browser build has fixed platform answers; avoid native LibGDX OS fields.
+          s = s.replace("return SharedLibraryLoader.os == Os.Android;", "return false;")
+          s = s.replace("return SharedLibraryLoader.os == Os.IOS;", "return false;")
+          s = s.replace("return web || SharedLibraryLoader.os == Os.Windows || SharedLibraryLoader.os == Os.MacOsX || SharedLibraryLoader.os == Os.Linux;", "return true;")
           device.write_text(s)
+
+          # TeaVM lacks Character.UnicodeBlock; use explicit Arabic Unicode ranges.
+          arabic = root / "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/messages/ArabicUtils.java"
+          a = arabic.read_text()
+          old_check = "if (Character.UnicodeBlock.of(input.charAt(j)) == Character.UnicodeBlock.ARABIC) {"
+          new_check = "if (isArabicChar(input.charAt(j))) {"
+          if old_check not in a and new_check not in a:
+              raise SystemExit("ArabicUtils source did not match the expected 4.0.3 baseline")
+          a = a.replace(old_check, new_check)
+          helper = "\n\tprivate static boolean isArabicChar(char c) {\n\t\treturn (c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F) || (c >= 0x08A0 && c <= 0x08FF) || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF);\n\t}\n"
+          if "private static boolean isArabicChar(char c)" not in a:
+              marker = "\n\tprivate static char getLeftSymbol("
+              if marker not in a:
+                  raise SystemExit("Could not find ArabicUtils helper insertion point")
+              a = a.replace(marker, helper + marker, 1)
+          arabic.write_text(a)
           PY
 
       - name: Set up Java 17
