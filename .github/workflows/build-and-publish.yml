@@ -57,15 +57,18 @@ jobs:
           device = root / "SPD-classes/src/main/java/com/watabou/utils/DeviceCompat.java"
           s = device.read_text()
           class_marker = "public class DeviceCompat {"
-          desktop_old = "return SharedLibraryLoader.os == Os.Windows || SharedLibraryLoader.os == Os.MacOsX || SharedLibraryLoader.os == Os.Linux;"
           if "public static void setWeb(boolean value)" not in s:
-              if class_marker not in s or desktop_old not in s:
+              if class_marker not in s:
                   raise SystemExit("DeviceCompat source did not match the expected 4.0.3 baseline")
               s = s.replace(class_marker, class_marker + "\n\tprivate static boolean web;\n\tpublic static void setWeb(boolean value) { web = value; }\n\tpublic static boolean isWeb() { return web; }", 1)
-              s = s.replace(desktop_old, "return web || " + desktop_old[len("return "):], 1)
+          # TeaVM cannot access SharedLibraryLoader.os. The browser target uses
+          # the game's non-desktop interface sizing; native source is untouched.
           s = s.replace("return SharedLibraryLoader.os == Os.Android;", "return false;")
           s = s.replace("return SharedLibraryLoader.os == Os.IOS;", "return false;")
-          s = s.replace("return web || SharedLibraryLoader.os == Os.Windows || SharedLibraryLoader.os == Os.MacOsX || SharedLibraryLoader.os == Os.Linux;", "return !web && (SharedLibraryLoader.os == Os.Windows || SharedLibraryLoader.os == Os.MacOsX || SharedLibraryLoader.os == Os.Linux);")
+          import re
+          s, count = re.subn(r"return SharedLibraryLoader\\.os == Os\\.Windows \\|\\| SharedLibraryLoader\\.os == Os\\.MacOsX \\|\\| SharedLibraryLoader\\.os == Os\\.Linux;", "return false;", s, count=1)
+          if count != 1 and "return false;" not in s:
+              raise SystemExit("DeviceCompat desktop detection did not match expected 4.0.3 source")
           device.write_text(s)
 
           arabic = root / "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/messages/ArabicUtils.java"
