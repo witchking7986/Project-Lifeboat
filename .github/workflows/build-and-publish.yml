@@ -109,12 +109,39 @@ jobs:
           field = "\n\tprivate Vertexbuffer webVertexBuffer;\n"
           if "private Vertexbuffer webVertexBuffer;" not in n:
               n = n.replace("\n\tprivate Camera lastCamera;", "\n\tprivate Camera lastCamera;" + field, 1)
-          helper = "\\n\\tprivate void vertexPointers(FloatBuffer vertices) {\\n\\t\\tif (DeviceCompat.isWeb()) {\\n\\t\\t\\tif (webVertexBuffer == null) webVertexBuffer = new Vertexbuffer(vertices);\\n\\t\\t\\telse webVertexBuffer.updateVertices(vertices);\\n\\t\\t\\twebVertexBuffer.updateGLData();\\n\\t\\t\\twebVertexBuffer.bind();\\n\\t\\t\\taXY.vertexBuffer(2, 4, 0);\\n\\t\\t\\taUV.vertexBuffer(2, 4, 2);\\n\\t\\t\\twebVertexBuffer.release();\\n\\t\\t} else {\\n\\t\\t\\t((Buffer)vertices).position(0);\\n\\t\\t\\taXY.vertexPointer(2, 4, vertices);\\n\\t\\t\\t((Buffer)vertices).position(2);\\n\\t\\t\\taUV.vertexPointer(2, 4, vertices);\\n\\t\\t}\\n\\t}\\n"\\n          if "private void vertexPointers(FloatBuffer vertices)" not in n:
+          helper = "\n".join([
+              "",
+              "    private void vertexPointers(FloatBuffer vertices) {",
+              "        if (DeviceCompat.isWeb()) {",
+              "            if (webVertexBuffer == null) webVertexBuffer = new Vertexbuffer(vertices);",
+              "            else webVertexBuffer.updateVertices(vertices);",
+              "            webVertexBuffer.updateGLData();",
+              "            webVertexBuffer.bind();",
+              "            aXY.vertexBuffer(2, 4, 0);",
+              "            aUV.vertexBuffer(2, 4, 2);",
+              "            webVertexBuffer.release();",
+              "        } else {",
+              "            ((Buffer)vertices).position(0);",
+              "            aXY.vertexPointer(2, 4, vertices);",
+              "            ((Buffer)vertices).position(2);",
+              "            aUV.vertexPointer(2, 4, vertices);",
+              "        }",
+              "    }",
+              ""
+          ])
+          if "private void vertexPointers(FloatBuffer vertices)" not in n:
               needle = "\n\tpublic void drawElements("
               if needle not in n:
                   raise SystemExit("NoosaScript vertex helper insertion point not found")
               n = n.replace(needle, helper + needle, 1)
-          old = "\\t\\t((Buffer)vertices).position( 0 );\\n\\t\\taXY.vertexPointer( 2, 4, vertices );\\n\\n\\t\\t((Buffer)vertices).position( 2 );\\n\\t\\taUV.vertexPointer( 2, 4, vertices );"\\n          count = n.count(old)
+          old = "\n".join([
+              "\t\t((Buffer)vertices).position( 0 );",
+              "\t\taXY.vertexPointer( 2, 4, vertices );",
+              "",
+              "\t\t((Buffer)vertices).position( 2 );",
+              "\t\taUV.vertexPointer( 2, 4, vertices );"
+          ])
+          count = n.count(old)
           if count < 3:
               raise SystemExit("NoosaScript expected vertex pointer blocks not found (found %d)" % count)
           n = n.replace(old, "\t\tvertexPointers(vertices);")
