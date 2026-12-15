@@ -25,7 +25,6 @@ public class WebLauncher {
         Game.version = "4.0.3-WEB";
         Game.versionCode = 932;
         FileUtils.setDefaultFileProperties(Files.FileType.Local, "shattered-pixel-dungeon/");
-        FileUtils.setBundleCompression(false);
         WebApplicationConfiguration config = new WebApplicationConfiguration("canvas");
         config.width = 0;
         config.height = 0;
