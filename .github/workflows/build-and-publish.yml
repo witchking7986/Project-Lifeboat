@@ -102,6 +102,19 @@ jobs:
               a = a.replace(marker, helper + marker, 1)
           arabic.write_text(a)
 
+          # TeaVM's Deflater currently fails while GZIPOutputStream closes during
+          # browser saves (zlib error -5). Bundle.read already accepts both
+          # compressed and plain JSON saves, so disable compression for web.
+          bundle = root / "SPD-classes/src/main/java/com/watabou/utils/Bundle.java"
+          b = bundle.read_text()
+          compressed = "private static final boolean compressByDefault = true;"
+          uncompressed = "private static final boolean compressByDefault = false;"
+          if compressed in b:
+              b = b.replace(compressed, uncompressed, 1)
+          elif uncompressed not in b:
+              raise SystemExit("Bundle compression setting did not match the expected 4.0.3 baseline")
+          bundle.write_text(b)
+
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
           # FloatBuffer geometry through a reusable GL_ARRAY_BUFFER on web only.
           noosa = root / "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
