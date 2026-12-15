@@ -136,7 +136,7 @@ public class BuildWeb {
                 source = source.substring(0, markerIndex) + buildConstructorAliases(aliases) + source.substring(markerIndex);
             }
             source = source.replaceAll("(var\\$1 = var\\$1\\.\\$this\\$\\d+\\.\\$curListener;\\n\\s+)(\\$ptr = 7;)",
-                    "$1if (var\\$1 === null) return;\\n        $2");
+                    "$1if (var\\$1 === null) return;\n        $2");
             if (!source.equals(original)) Files.writeString(appJs.toPath(), source, StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException("Unable to patch TeaVM output", e); }
     }
