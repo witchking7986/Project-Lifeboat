@@ -136,7 +136,7 @@ jobs:
           # render thread to marshal text measurement onto. Keep the native guard intact.
           rendered_text = root / "SPD-classes/src/main/java/com/watabou/noosa/RenderedText.java"
           rt = rendered_text.read_text()
-          old_guard = 'if (Thread.currentThread().getName().equals("SHPD Actor Thread")) {'
+          old_guard = 'if (Thread.currentThread().getName().equals("SHPD Actor Thread")){'
           new_guard = 'if (!DeviceCompat.isWeb() && Thread.currentThread().getName().equals("SHPD Actor Thread")) {'
           if old_guard in rt:
               rt = rt.replace(old_guard, new_guard, 1)
