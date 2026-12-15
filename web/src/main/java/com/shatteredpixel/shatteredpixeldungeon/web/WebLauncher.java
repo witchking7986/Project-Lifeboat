@@ -63,29 +63,6 @@ public class WebLauncher {
         return message.toString();
     }
 
-    @JSBody(params = {"message"}, script = """
-        (function(message) {
-          var panel = document.getElementById('lifeboat-startup-error');
-          if (!panel) {
-            panel = document.createElement('div');
-            panel.id = 'lifeboat-startup-error';
-            panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#160d0d;color:#fff;border:2px solid #e45b5b;border-radius:8px;padding:14px;font:14px monospace;overflow:auto;white-space:pre-wrap;text-align:left;';
-            var heading = document.createElement('div');
-            heading.textContent = 'PROJECT LIFEBOAT — GAME STARTUP FAILED';
-            heading.style.cssText = 'font:bold 17px sans-serif;color:#ff7777;margin-bottom:12px;';
-            var output = document.createElement('pre');
-            output.id = 'lifeboat-startup-error-details';
-            output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px monospace;';
-            var hint = document.createElement('div');
-            hint.textContent = 'Please send this error text to ChatGPT.';
-            hint.style.cssText = 'margin-top:12px;color:#ddd;font:14px sans-serif;';
-            panel.appendChild(heading);
-            panel.appendChild(output);
-            panel.appendChild(hint);
-            (document.body || document.documentElement).appendChild(panel);
-          }
-          document.getElementById('lifeboat-startup-error-details').textContent = message;
-        })(message);
-    """)
+    @JSBody(params = {"message"}, script = "(function(message) {\n  var panel = document.getElementById('lifeboat-startup-error');\n  if (!panel) {\n    panel = document.createElement('div');\n    panel.id = 'lifeboat-startup-error';\n    panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#160d0d;color:#fff;border:2px solid #e45b5b;border-radius:8px;padding:14px;font:14px monospace;overflow:auto;white-space:pre-wrap;text-align:left;';\n    var heading = document.createElement('div');\n    heading.textContent = 'PROJECT LIFEBOAT — GAME STARTUP FAILED';\n    heading.style.cssText = 'font:bold 17px sans-serif;color:#ff7777;margin-bottom:12px;';\n    var output = document.createElement('pre');\n    output.id = 'lifeboat-startup-error-details';\n    output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px monospace;';\n    var hint = document.createElement('div');\n    hint.textContent = 'Please send this error text to ChatGPT.';\n    hint.style.cssText = 'margin-top:12px;color:#ddd;font:14px sans-serif;';\n    panel.appendChild(heading);\n    panel.appendChild(output);\n    panel.appendChild(hint);\n    (document.body || document.documentElement).appendChild(panel);\n  }\n  document.getElementById('lifeboat-startup-error-details').textContent = message;\n})(message);")
     private static native void showStartupError(String message);
 }
