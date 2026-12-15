@@ -60,7 +60,7 @@ jobs:
           if "public static void setWeb(boolean value)" not in s:
               if class_marker not in s:
                   raise SystemExit("DeviceCompat source did not match the expected 4.0.3 baseline")
-              s = s.replace(class_marker, class_marker + "\\n\\tprivate static boolean web;\\n\\tpublic static void setWeb(boolean value) { web = value; }\\n\\tpublic static boolean isWeb() { return web; }", 1)
+              s = s.replace(class_marker, class_marker + "\n\tprivate static boolean web;\n\tpublic static void setWeb(boolean value) { web = value; }\n\tpublic static boolean isWeb() { return web; }", 1)
           # TeaVM cannot access SharedLibraryLoader.os. Use the explicit browser
           # flag for browser detection and keep native desktop detection unchanged.
           s = s.replace("return SharedLibraryLoader.os == Os.Android;", "return false;")
