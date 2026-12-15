@@ -158,16 +158,16 @@ jobs:
           # common UI glyph set for web only; retain incremental fonts on native.
           platform_support = root / "SPD-classes/src/main/java/com/watabou/utils/PlatformSupport.java"
           ps = platform_support.read_text()
-          old_font_setup = 'parameters.incremental = true;\\n\\t\\t\\tparameters.characters = "�";'
+          old_font_setup = 'parameters.incremental = true;\n\t\t\tparameters.characters = "�";'
           new_font_setup = """parameters.incremental = !DeviceCompat.isWeb();
-\\t\\t\\tif (DeviceCompat.isWeb()) {
-\\t\\t\\t\\tStringBuilder browserGlyphs = new StringBuilder("�");
-\\t\\t\\t\\tfor (char glyph = 32; glyph <= 126; glyph++) browserGlyphs.append(glyph);
-\\t\\t\\t\\tbrowserGlyphs.append(" ¡¿…—–“”‘’•·×÷©®™°£€");
-\\t\\t\\t\\tparameters.characters = browserGlyphs.toString();
-\\t\\t\\t} else {
-\\t\\t\\t\\tparameters.characters = "�";
-\\t\\t\\t}"""
+\t\t\tif (DeviceCompat.isWeb()) {
+\t\t\t\tStringBuilder browserGlyphs = new StringBuilder("�");
+\t\t\t\tfor (char glyph = 32; glyph <= 126; glyph++) browserGlyphs.append(glyph);
+\t\t\t\tbrowserGlyphs.append(" ¡¿…—–“”‘’•·×÷©®™°£€");
+\t\t\t\tparameters.characters = browserGlyphs.toString();
+\t\t\t} else {
+\t\t\t\tparameters.characters = "�";
+\t\t\t}"""
           if old_font_setup in ps:
               ps = ps.replace(old_font_setup, new_font_setup, 1)
           elif 'parameters.incremental = !DeviceCompat.isWeb();' not in ps:
