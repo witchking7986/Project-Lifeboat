@@ -136,7 +136,7 @@ public class BuildWeb {
                 source = source.substring(0, markerIndex) + buildConstructorAliases(aliases) + source.substring(markerIndex);
             }
             source = source.replaceAll("(var\\$1 = var\\$1\\.\\$this\\$\\d+\\.\\$curListener;\\n\\s+)(\\$ptr = 7;)",
-                    "$1if (var\\$1 === null) return;\n        $2");
+                    "$1if (var\\$1 === null) return;\\n        $2");
             if (!source.equals(original)) Files.writeString(appJs.toPath(), source, StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException("Unable to patch TeaVM output", e); }
     }
@@ -178,9 +178,9 @@ public class BuildWeb {
         return target;
     }
     private static String findParentSymbol(String source, String classSymbol) {
-        int start = source.indexOf(classSymbol + ", \"");
+        int start = source.indexOf(classSymbol + ", \\"");
         if (start < 0) return "jl_Object";
-        int end = source.indexOf('\n', start);
+        int end = source.indexOf('\\n', start);
         if (end < 0) end = source.length();
         String[] fields = source.substring(start, end).split(",", 5);
         if (fields.length < 4) return "jl_Object";
@@ -190,20 +190,72 @@ public class BuildWeb {
         StringBuilder builder = new StringBuilder("let ");
         boolean first = true;
         for (Map.Entry<String, String> alias : aliases.entrySet()) {
-            if (!first) builder.append(",\n");
+            if (!first) builder.append(",\\n");
             builder.append(alias.getKey()).append(" = ").append(alias.getValue());
             first = false;
         }
-        return builder.append(";\n").toString();
+        return builder.append(";\\n").toString();
     }
     private static void disableMissingFaviconRequest() {
         File index = new File(OUTPUT_DIR, "webapp/index.html");
         try {
             String source = Files.readString(index.toPath(), StandardCharsets.UTF_8);
-            if (!source.contains("rel=\"icon\"")) {
-                source = source.replace("</head>", "<link rel=\"icon\" href=\"data:,\">\n</head>");
-                Files.writeString(index.toPath(), source, StandardCharsets.UTF_8);
+            if (!source.contains("rel=\\\"icon\\\"")) {
+                source = source.replace("</head>", "<link rel=\\\"icon\\\" href=\\\"data:,\\\">\\n</head>");
             }
-        } catch (IOException e) { throw new RuntimeException("Unable to patch Web favicon", e); }
+            String diagnostic = """
+                    <script>
+                    (function () {
+                      var panel, output;
+                      function show(title, detail) {
+                        if (!panel) {
+                          panel = document.createElement('div');
+                          panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#160d0d;color:#fff;border:2px solid #e45b5b;border-radius:8px;padding:14px;font:14px monospace;overflow:auto;white-space:pre-wrap;';
+                          var heading = document.createElement('div');
+                          heading.textContent = 'PROJECT LIFEBOAT — STARTUP ERROR';
+                          heading.style.cssText = 'font:bold 17px sans-serif;color:#ff7777;margin-bottom:10px;';
+                          output = document.createElement('pre');
+                          output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;';
+                          var hint = document.createElement('div');
+                          hint.textContent = 'Please copy or tell ChatGPT the error text below.';
+                          hint.style.cssText = 'margin-top:12px;color:#ddd;font:14px sans-serif;';
+                          panel.appendChild(heading); panel.appendChild(output); panel.appendChild(hint);
+                          document.body.appendChild(panel);
+                        }
+                        output.textContent += (output.textContent ? '\\n\\n' : '') + title + '\\n' + String(detail || '');
+                      }
+                      var oldGroup = console.groupCollapsed;
+                      console.groupCollapsed = function () {
+                        var title = Array.prototype.join.call(arguments, ' ');
+                        if (/Fatal Error/i.test(title)) show(title, 'The game failed while starting. More details may follow.');
+                        if (oldGroup) oldGroup.apply(console, arguments);
+                      };
+                      var oldLog = console.log;
+                      console.log = function () {
+                        if (panel) {
+                          var parts = Array.prototype.map.call(arguments, function (v) {
+                            if (v && v.stack) return v.stack;
+                            try { return typeof v === 'string' ? v : JSON.stringify(v); }
+                            catch (e) { return String(v); }
+                          });
+                          show('Error details', parts.join(' '));
+                        }
+                        if (oldLog) oldLog.apply(console, arguments);
+                      };
+                      window.addEventListener('error', function (e) {
+                        show('Browser error', (e.message || 'Unknown error') + '\\n' + (e.filename || '') + ':' + (e.lineno || ''));
+                      });
+                      window.addEventListener('unhandledrejection', function (e) {
+                        var r = e.reason;
+                        show('Unhandled promise rejection', r && r.stack ? r.stack : String(r));
+                      });
+                    })();
+                    </script>
+                    """;
+            if (!source.contains("PROJECT LIFEBOAT — STARTUP ERROR")) {
+                source = source.replace("</head>", diagnostic + "\\n</head>");
+            }
+            Files.writeString(index.toPath(), source, StandardCharsets.UTF_8);
+        } catch (IOException e) { throw new RuntimeException("Unable to patch Web diagnostics", e); }
     }
 }
