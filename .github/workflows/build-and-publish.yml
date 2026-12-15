@@ -145,22 +145,6 @@ jobs:
           rendered_text.write_text(rt)
           print("Adjusted RenderedText thread guard for single-threaded browser runtime")
 
-          # Make the generated page use the real mobile viewport and keep the game canvas
-          # inside it. Without a viewport declaration, mobile browsers use a wide layout
-          # viewport and shrink the canvas, pushing touch UI outside the visible area.
-          build_web = root / "web/src/main/java/com/shatteredpixel/shatteredpixeldungeon/web/BuildWeb.java"
-          bw = build_web.read_text()
-          index_marker = '            String source = Files.readString(index.toPath(), StandardCharsets.UTF_8);'
-          viewport_code = '''            String mobileViewport = "<meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover\\">\\n" +
-                    "<style>html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}#canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;display:block;touch-action:none}</style>\\n";
-            if (!source.contains("name=\\\"viewport\\\"")) source = source.replace("</head>", mobileViewport + "</head>");
-'''
-          if "String mobileViewport =" not in bw:
-              if index_marker not in bw:
-                  raise SystemExit("BuildWeb generated-index insertion point not found")
-              bw = bw.replace(index_marker, index_marker + "\n" + viewport_code, 1)
-          build_web.write_text(bw)
-          print("Added mobile viewport and full-screen canvas layout")
 
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
           # FloatBuffer geometry through a reusable GL_ARRAY_BUFFER on web only.
