@@ -178,9 +178,9 @@ public class BuildWeb {
         return target;
     }
     private static String findParentSymbol(String source, String classSymbol) {
-        int start = source.indexOf(classSymbol + ", \\"");
+        int start = source.indexOf(classSymbol + ", \"");
         if (start < 0) return "jl_Object";
-        int end = source.indexOf('\\n', start);
+        int end = source.indexOf('\n', start);
         if (end < 0) end = source.length();
         String[] fields = source.substring(start, end).split(",", 5);
         if (fields.length < 4) return "jl_Object";
@@ -190,18 +190,18 @@ public class BuildWeb {
         StringBuilder builder = new StringBuilder("let ");
         boolean first = true;
         for (Map.Entry<String, String> alias : aliases.entrySet()) {
-            if (!first) builder.append(",\\n");
+            if (!first) builder.append(",\n");
             builder.append(alias.getKey()).append(" = ").append(alias.getValue());
             first = false;
         }
-        return builder.append(";\\n").toString();
+        return builder.append(";\n").toString();
     }
     private static void disableMissingFaviconRequest() {
         File index = new File(OUTPUT_DIR, "webapp/index.html");
         try {
             String source = Files.readString(index.toPath(), StandardCharsets.UTF_8);
             if (!source.contains("rel=\\\"icon\\\"")) {
-                source = source.replace("</head>", "<link rel=\\\"icon\\\" href=\\\"data:,\\\">\\n</head>");
+                source = source.replace("</head>", "<link rel=\\\"icon\\\" href=\\\"data:,\\\">\n</head>");
             }
             String diagnostic = """
                     <script>
@@ -253,7 +253,7 @@ public class BuildWeb {
                     </script>
                     """;
             if (!source.contains("PROJECT LIFEBOAT — STARTUP ERROR")) {
-                source = source.replace("</head>", diagnostic + "\\n</head>");
+                source = source.replace("</head>", diagnostic + "\n</head>");
             }
             Files.writeString(index.toPath(), source, StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException("Unable to patch Web diagnostics", e); }
