@@ -115,6 +115,22 @@ jobs:
               raise SystemExit("Bundle compression setting did not match the expected 4.0.3 baseline")
           bundle.write_text(b)
 
+          # Force the save pipeline itself to request uncompressed JSON.
+          # This bypasses the default overload entirely, so TeaVM cannot
+          # accidentally retain or inline the GZIP default.
+          file_utils = root / "SPD-classes/src/main/java/com/watabou/utils/FileUtils.java"
+          fu = file_utils.read_text()
+          compressed_call = "Bundle.write( bundle, output );"
+          plain_call = "Bundle.write( bundle, output, false );"
+          if compressed_call in fu:
+              fu = fu.replace(compressed_call, plain_call, 1)
+          elif plain_call not in fu:
+              raise SystemExit("FileUtils bundle writer did not match expected 4.0.3 source")
+          if compressed_call in fu or plain_call not in fu:
+              raise SystemExit("FileUtils uncompressed-save verification failed")
+          file_utils.write_text(fu)
+          print("Verified browser save path explicitly calls Bundle.write(bundle, output, false)")
+
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
           # FloatBuffer geometry through a reusable GL_ARRAY_BUFFER on web only.
           noosa = root / "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
