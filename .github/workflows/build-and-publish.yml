@@ -78,7 +78,7 @@ jobs:
                   raise SystemExit("ArabicUtils regex declaration did not match the expected 4.0.3 baseline")
           else:
               lines = [line for line in lines if "private static Matcher ARMatcher =" not in line]
-              a = "\\n".join(lines) + "\\n"
+              a = "\n".join(lines) + "\n"
           old_contains = "return ARMatcher.reset(text).find();"
           new_contains = """for (int i = 0; i < text.length(); i++) {
           \t\t\tchar c = text.charAt(i);
@@ -94,9 +94,9 @@ jobs:
           if old_check not in a and new_check not in a:
               raise SystemExit("ArabicUtils source did not match the expected 4.0.3 baseline")
           a = a.replace(old_check, new_check)
-          helper = "\\n\\tprivate static boolean isArabicChar(char c) {\\n\\t\\treturn (c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F) || (c >= 0x08A0 && c <= 0x08FF) || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF);\\n\\t}\\n"
+          helper = "\n\tprivate static boolean isArabicChar(char c) {\n\t\treturn (c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F) || (c >= 0x08A0 && c <= 0x08FF) || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF);\n\t}\n"
           if "private static boolean isArabicChar(char c)" not in a:
-              marker = "\\n\\tprivate static char getLeftSymbol("
+              marker = "\n\tprivate static char getLeftSymbol("
               if marker not in a:
                   raise SystemExit("Could not find ArabicUtils helper insertion point")
               a = a.replace(marker, helper + marker, 1)
