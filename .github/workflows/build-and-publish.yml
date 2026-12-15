@@ -158,7 +158,7 @@ jobs:
           if "String mobileViewport =" not in bw:
               if index_marker not in bw:
                   raise SystemExit("BuildWeb generated-index insertion point not found")
-              bw = bw.replace(index_marker, index_marker + "\\n" + viewport_code, 1)
+              bw = bw.replace(index_marker, index_marker + "\n" + viewport_code, 1)
           build_web.write_text(bw)
           print("Added mobile viewport and full-screen canvas layout")
 
