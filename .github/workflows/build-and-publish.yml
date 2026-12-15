@@ -152,6 +152,30 @@ jobs:
           rendered_text.write_text(rt)
           print("Adjusted RenderedText thread guard for single-threaded browser runtime")
 
+          # Incremental FreeType glyph insertion is unreliable in the TeaVM/WebGL
+          # runtime: font objects measure text, but newly generated glyphs can fail
+          # to reach the texture atlas used by the custom text batch. Prebuild the
+          # common UI glyph set for web only; retain incremental fonts on native.
+          platform_support = root / "SPD-classes/src/main/java/com/watabou/utils/PlatformSupport.java"
+          ps = platform_support.read_text()
+          old_font_setup = '            parameters.incremental = true;\\n            parameters.characters = "�";'
+          new_font_setup = """            parameters.incremental = !DeviceCompat.isWeb();
+                      if (DeviceCompat.isWeb()) {
+                          StringBuilder browserGlyphs = new StringBuilder("�");
+                          for (char glyph = 32; glyph <= 126; glyph++) browserGlyphs.append(glyph);
+                          browserGlyphs.append(" ¡¿…—–“”‘’•·×÷©®™°£€");
+                          parameters.characters = browserGlyphs.toString();
+                      } else {
+                          parameters.characters = "�";
+                      }"""
+          if old_font_setup in ps:
+              ps = ps.replace(old_font_setup, new_font_setup, 1)
+          elif 'parameters.incremental = !DeviceCompat.isWeb();' not in ps:
+              raise SystemExit("PlatformSupport font generation block did not match expected 4.0.3 source")
+          platform_support.write_text(ps)
+          print("Configured browser fonts to pre-generate menu glyphs instead of incremental atlas updates")
+
+
 
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
           # FloatBuffer geometry through a reusable GL_ARRAY_BUFFER on web only.
