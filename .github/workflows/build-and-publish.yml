@@ -367,16 +367,11 @@ jobs:
           path: lifeboat-build.log
           if-no-files-found: ignore
           retention-days: 7
-      - name: Package browser game
-        run: |
-          cd game-source/web/build/dist
-          zip -qr "$GITHUB_WORKSPACE/Project-Lifeboat-4.0.3-browser.zip" webapp
-
       - name: Upload downloadable browser game
         uses: actions/upload-artifact@v4
         with:
           name: Project-Lifeboat-4.0.3-browser
-          path: Project-Lifeboat-4.0.3-browser.zip
+          path: game-source/web/build/dist/webapp/
           if-no-files-found: error
           retention-days: 30
 
