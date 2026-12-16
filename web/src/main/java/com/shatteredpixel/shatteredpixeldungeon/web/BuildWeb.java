@@ -18,7 +18,12 @@ import com.github.xpenatan.gdx.teavm.backends.shared.config.reflection.DefaultRe
 import com.github.xpenatan.gdx.teavm.backends.web.config.backend.WebBackend;
 import org.teavm.vm.TeaVMOptimizationLevel;
 import java.io.File;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Base64;
+import java.util.zip.GZIPOutputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +62,7 @@ public class BuildWeb {
                 .build(OUTPUT_DIR);
         patchTeaVmOutput();
         disableMissingFaviconRequest();
+        embedBootPack();
     }
     private static DefaultReflectionListener buildReflectionList() {
         DefaultReflectionListener listener = new DefaultReflectionListener();
@@ -114,6 +120,66 @@ public class BuildWeb {
                     || !Modifier.isPrivate(constructorModifiers);
         } catch (ClassNotFoundException | NoClassDefFoundError | NoSuchMethodException e) { return false; }
     }
+    /**
+     * Embed every game asset into the page as a compressed boot pack. This avoids
+     * file:// network restrictions on ChromeOS when the game is launched offline.
+     */
+    private static void embedBootPack() {
+        Path assetsDir = new File(OUTPUT_DIR, "webapp/assets").toPath();
+        Path indexPath = new File(OUTPUT_DIR, "webapp/index.html").toPath();
+        try {
+            List<Path> files;
+            try (var stream = Files.walk(assetsDir)) {
+                files = stream.filter(Files::isRegularFile).sorted().toList();
+            }
+            ByteArrayOutputStream packedBytes = new ByteArrayOutputStream();
+            try (DataOutputStream out = new DataOutputStream(packedBytes)) {
+                out.write(new byte[] { 'S', 'P', 'D', 'B' });
+                out.writeInt(files.size());
+                for (Path file : files) {
+                    String relPath = assetsDir.relativize(file).toString().replace(File.separatorChar, '/');
+                    byte[] pathBytes = relPath.getBytes(StandardCharsets.UTF_8);
+                    if (pathBytes.length == 0 || pathBytes.length > 65535) {
+                        throw new IllegalStateException("Invalid boot-pack asset path: " + relPath);
+                    }
+                    long length = Files.size(file);
+                    if (length > Integer.MAX_VALUE) {
+                        throw new IllegalStateException("Boot-pack asset is too large: " + relPath);
+                    }
+                    out.writeShort(pathBytes.length);
+                    out.write(pathBytes);
+                    out.writeInt((int) length);
+                    Files.copy(file, out);
+                }
+            }
+
+            ByteArrayOutputStream compressedBytes = new ByteArrayOutputStream();
+            try (GZIPOutputStream gzip = new GZIPOutputStream(compressedBytes)) {
+                packedBytes.writeTo(gzip);
+            }
+            String encoded = Base64.getEncoder().encodeToString(compressedBytes.toByteArray());
+            String bootstrap = "<script>window.__spdBootPackPromise=(async function(){"
+                    + "var b=atob('" + encoded + "');"
+                    + "var a=new Uint8Array(b.length);"
+                    + "for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);"
+                    + "var ds=new DecompressionStream('gzip');"
+                    + "return await new Response(new Blob([a]).stream().pipeThrough(ds)).arrayBuffer();"
+                    + "})();</script>\\n";
+            String html = Files.readString(indexPath, StandardCharsets.UTF_8);
+            if (!html.contains("window.__spdBootPackPromise")) {
+                if (!html.contains("</head>")) {
+                    throw new IllegalStateException("Unable to find index.html head for boot-pack bootstrap");
+                }
+                html = html.replace("</head>", bootstrap + "</head>");
+                Files.writeString(indexPath, html, StandardCharsets.UTF_8);
+            }
+            System.out.println("Embedded " + files.size() + " assets in offline boot pack ("
+                    + packedBytes.size() + " bytes raw, " + compressedBytes.size() + " bytes gzip)");
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to create offline boot pack", e);
+        }
+    }
+
     private static void patchTeaVmOutput() {
         File appJs = new File(OUTPUT_DIR, "webapp/app.js");
         try {
