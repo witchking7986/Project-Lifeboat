@@ -69,9 +69,9 @@ public class FastPreloadApplicationListener extends ApplicationAdapter {
 		if (lang != Languages.ENGLISH) {
 			String suffix = "in".equals(lang.code()) ? "_in" : "_" + lang.code();
 			for (String base : new String[] {
-					"messages/actors", "messages/items", "messages/journal",
-					"messages/levels", "messages/misc", "messages/plants",
-					"messages/scenes", "messages/ui", "messages/windows"
+					"messages/actors/actors", "messages/items/items", "messages/journal/journal",
+					"messages/levels/levels", "messages/misc/misc", "messages/plants/plants",
+					"messages/scenes/scenes", "messages/ui/ui", "messages/windows/windows"
 			}) {
 				extras.add(base + suffix + ".properties");
 			}
