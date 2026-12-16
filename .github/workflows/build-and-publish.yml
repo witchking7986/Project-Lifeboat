@@ -242,6 +242,54 @@ jobs:
               raise SystemExit("NoosaScript expected vertex pointer blocks not found (found %d)" % count)
           n = n.replace(old, "\t\tvertexPointers(vertices);")
           noosa.write_text(n)
+
+          # The browser render callback is a native JavaScript event, not a TeaVM
+          # coroutine. GameScene.destroy() must therefore never block on
+          # actorThread.wait() in this environment. Interrupt the cooperative
+          # actor fiber and let it unwind after the current JS callback returns.
+          game_scene = root / "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java"
+          gs = game_scene.read_text()
+          old_destroy = """\t\t//tell the actor thread to finish, then wait for it to complete any actions it may be doing.
+          \t\tif (!waitForActorThread( 4500, true )){
+          \t\t\tThrowable t = new Throwable();
+          \t\t\tt.setStackTrace(actorThread.getStackTrace());
+          \t\t\tthrow new RuntimeException("timeout waiting for actor thread! ", t);
+          \t\t}"""
+          new_destroy = """\t\t// Browser rendering runs from a native JavaScript callback, so it cannot
+          \t\t// suspend while waiting for the cooperative TeaVM actor thread.
+          \t\tif (com.watabou.utils.DeviceCompat.isWeb()) {
+          \t\t\tActor.keepActorThreadAlive = false;
+          \t\t\tif (actorThread != null && actorThread.isAlive()) actorThread.interrupt();
+          \t\t} else if (!waitForActorThread( 4500, true )){
+          \t\t\tThrowable t = new Throwable();
+          \t\t\tt.setStackTrace(actorThread.getStackTrace());
+          \t\t\tthrow new RuntimeException("timeout waiting for actor thread! ", t);
+          \t\t}"""
+          if old_destroy in gs:
+              gs = gs.replace(old_destroy, new_destroy, 1)
+          elif "Browser rendering runs from a native JavaScript callback" not in gs:
+              raise SystemExit("GameScene.destroy() did not match the expected 4.0.3 source")
+          old_wait = """\t\tif (actorThread == null || !actorThread.isAlive()) {
+          \t\t\treturn true;
+          \t\t}
+          \t\tsynchronized (actorThread) {"""
+          new_wait = """\t\tif (actorThread == null || !actorThread.isAlive()) {
+          \t\t\treturn true;
+          \t\t}
+          \t\tif (com.watabou.utils.DeviceCompat.isWeb()) {
+          \t\t\tif (interrupt) {
+          \t\t\t\tActor.keepActorThreadAlive = false;
+          \t\t\t\tactorThread.interrupt();
+          \t\t\t}
+          \t\t\treturn !Actor.processing();
+          \t\t}
+          \t\tsynchronized (actorThread) {"""
+          if old_wait in gs:
+              gs = gs.replace(old_wait, new_wait, 1)
+          elif "if (com.watabou.utils.DeviceCompat.isWeb())" not in gs:
+              raise SystemExit("GameScene.waitForActorThread() did not match expected 4.0.3 source")
+          game_scene.write_text(gs)
+          print("Patched GameScene to avoid blocking TeaVM waits from browser callbacks")
           PY
 
       - name: Set up Java 17
