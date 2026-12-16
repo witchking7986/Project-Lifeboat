@@ -12,6 +12,8 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.web;
 
+import com.badlogic.gdx.Gdx;
+import com.github.xpenatan.gdx.teavm.backends.web.WebGraphicsAccess;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
@@ -28,6 +30,7 @@ public class WebShatteredPixelDungeon extends ShatteredPixelDungeon {
     private long nextAutoSaveAt;
     public WebShatteredPixelDungeon(PlatformSupport platform) { super(platform); }
     @Override public void create() {
+        WebGraphicsAccess.skipWarmupFrames(Gdx.graphics);
         if (SPDSettings.intro() && hasSavedGame()) SPDSettings.intro(false);
         super.create();
     }
