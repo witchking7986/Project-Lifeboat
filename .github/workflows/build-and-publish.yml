@@ -2,7 +2,7 @@ name: Build Project Lifeboat
 
 on:
   push:
-    branches: [main]
+    branches: [main, teavm-browser-upgrades]
   workflow_dispatch:
 
 permissions:
