@@ -67,7 +67,14 @@ public class FastPreloadApplicationListener extends ApplicationAdapter {
 		ArrayList<String> extras = new ArrayList<>();
 		Languages lang = SPDSettings.language();
 		if (lang != Languages.ENGLISH) {
-			Collections.addAll(extras, Messages.bundlePathsForCode(lang.code()));
+			String suffix = "in".equals(lang.code()) ? "_in" : "_" + lang.code();
+			for (String base : new String[] {
+					"messages/actors", "messages/items", "messages/journal",
+					"messages/levels", "messages/misc", "messages/plants",
+					"messages/scenes", "messages/ui", "messages/windows"
+			}) {
+				extras.add(base + suffix + ".properties");
+			}
 		}
 
 		boolean needsAsianFont = SPDSettings.systemFont()
