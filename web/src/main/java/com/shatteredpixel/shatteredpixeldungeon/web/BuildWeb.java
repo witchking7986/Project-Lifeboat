@@ -245,8 +245,12 @@ public class BuildWeb {
                     "    if (oldLog) oldLog.apply(console, arguments);\n" +
                     "  };\n" +
                     "  window.addEventListener('error', function (e) {\n" +
+                    "    if (e.target && e.target.tagName === 'SCRIPT') {\n" +
+                    "      show('Script failed to load', e.target.src || '(unknown script)');\n" +
+                    "      return;\n" +
+                    "    }\n" +
                     "    show('Browser error', (e.message || 'Unknown error') + '\\\\n' + (e.filename || '') + ':' + (e.lineno || ''));\n" +
-                    "  });\n" +
+                    "  }, true);\n" +
                     "  window.addEventListener('unhandledrejection', function (e) {\n" +
                     "    var r = e.reason;\n" +
                     "    show('Unhandled promise rejection', r && r.stack ? r.stack : String(r));\n" +
@@ -255,6 +259,17 @@ public class BuildWeb {
                     "</script>\n";
             if (!source.contains("PROJECT LIFEBOAT — STARTUP ERROR")) {
                 source = source.replace("</head>", diagnostic + "\n</head>");
+            }
+            if (!source.contains("The game script did not expose its main entry point")) {
+                String startup = "async function start() {\n                main()\n            }";
+                if (!source.contains(startup)) {
+                    throw new IllegalStateException("Unable to find generated browser startup function");
+                }
+                String guardedStartup = "async function start() {\n" +
+                        "                if (typeof main !== \"function\") {\n" +
+                        "                    throw new Error(\"The game script did not expose its main entry point. Check whether app.js loaded and executed.\");\n" +
+                        "                }\n                main();\n            }";
+                source = source.replace(startup, guardedStartup);
             }
             Files.writeString(index.toPath(), source, StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException("Unable to patch Web diagnostics", e); }
