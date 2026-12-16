@@ -341,6 +341,42 @@ jobs:
           elif "synchronized (actorThread) { actorThread.notify(); }" not in gs:
               raise SystemExit("GameScene.endActorThread() did not match expected 4.0.3 source")
           game_scene.write_text(gs)
+
+          # Some generated special/vault rooms can have no entrance door.
+          # The upstream teleport preference code dereferences that null door
+          # before it can consider ordinary room destinations.
+          teleport = root / "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.java"
+          tp = teleport.read_text()
+          old_entrance = """\t\t\t\tint doorPos = level.pointToCell(entrance);
+          \t\t\t\tint terr = level.map[doorPos];
+
+          \t\t\t\t//always skip doors that are locked/blocked
+          \t\t\t\tif (terr == Terrain.LOCKED_DOOR || terr == Terrain.CRYSTAL_DOOR || terr == Terrain.BARRICADE){
+          \t\t\t\t\tcontinue;
+          \t\t\t\t//also skip open rooms whose door is in hero FOV
+          \t\t\t\t//except rooms with a hidden door, they are always considered
+          \t\t\t\t} else if (terr != Terrain.SECRET_DOOR && hero.fieldOfView[doorPos]){
+          \t\t\t\t\tcontinue;
+          \t\t\t\t}"""
+          new_entrance = """\t\t\t\tif (entrance != null) {
+          \t\t\t\t\tint doorPos = level.pointToCell(entrance);
+          \t\t\t\t\tint terr = level.map[doorPos];
+
+          \t\t\t\t\t//always skip doors that are locked/blocked
+          \t\t\t\t\tif (terr == Terrain.LOCKED_DOOR || terr == Terrain.CRYSTAL_DOOR || terr == Terrain.BARRICADE){
+          \t\t\t\t\t\tcontinue;
+          \t\t\t\t\t//also skip open rooms whose door is in hero FOV
+          \t\t\t\t\t//except rooms with a hidden door, they are always considered
+          \t\t\t\t\t} else if (terr != Terrain.SECRET_DOOR && hero.fieldOfView[doorPos]){
+          \t\t\t\t\t\tcontinue;
+          \t\t\t\t\t}
+          \t\t\t\t}"""
+          if old_entrance in tp:
+              tp = tp.replace(old_entrance, new_entrance, 1)
+          elif new_entrance not in tp:
+              raise SystemExit("ScrollOfTeleportation entrance handling did not match expected 4.0.3 source")
+          teleport.write_text(tp)
+          print("Guarded teleport room entrance lookup against null doors")
           print("Patched GameScene to end TeaVM actor fibers with notify rather than interrupt")
           PY
 
