@@ -247,11 +247,11 @@ jobs:
           # TeaVM's native Error wrapper otherwise hides the useful GLSL diagnostic.
           shader = root / "SPD-classes/src/main/java/com/watabou/glwrap/Shader.java"
           sh = shader.read_text()
-          field_marker = "\\tprivate int handle;"
+          field_marker = "private int handle;"
           if "private String sourceCode = \"\";" not in sh:
               if field_marker not in sh:
                   raise SystemExit("Shader handle field insertion point did not match")
-              sh = sh.replace(field_marker, field_marker + "\\n\\tprivate String sourceCode = \"\";", 1)
+              sh = sh.replace(field_marker, field_marker + "\n\tprivate String sourceCode = \"\";", 1)
           old_source = """\tpublic void source( String src ) {
           \t\tGdx.gl.glShaderSource( handle, src );
           \t}"""
