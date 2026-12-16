@@ -254,8 +254,19 @@ jobs:
         working-directory: game-source
         run: |
           chmod +x ./gradlew
-          ./gradlew :web:webBuild --no-daemon --stacktrace
+          set +e
+          ./gradlew :web:webBuild --no-daemon --stacktrace --info 2>&1 | tee "$GITHUB_WORKSPACE/lifeboat-build.log"
+          build_status=${PIPESTATUS[0]}
+          exit "$build_status"
 
+      - name: Upload diagnostic build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeboat-build-log
+          path: lifeboat-build.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Package browser game
         run: |
           cd game-source/web/build/dist
