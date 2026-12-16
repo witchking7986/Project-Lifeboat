@@ -175,6 +175,27 @@ jobs:
           platform_support.write_text(ps)
           print("Configured browser fonts to pre-generate menu glyphs instead of incremental atlas updates")
 
+          # Surface the original FreeType failure on web instead of silently returning
+          # a null BitmapFont that later crashes inside TextField.setStyle().
+          old_catch = """\t\t\t} catch ( Exception e ){
+          \t\t\t\tGame.reportException(e);
+          \t\t\t\treturn null;
+          \t\t\t}"""
+          new_catch = """\t\t\t} catch ( Exception e ){
+          \t\t\t\tif (DeviceCompat.isWeb()) {
+          \t\t\t\t\tthrow new RuntimeException("Browser font generation failed (size=" + size + ", textLength=" + text.length() + ")", e);
+          \t\t\t\t}
+          \t\t\t\tGame.reportException(e);
+          \t\t\t\treturn null;
+          \t\t\t}"""
+          if old_catch in ps:
+              ps = ps.replace(old_catch, new_catch, 1)
+          elif "Browser font generation failed (size=" not in ps:
+              raise SystemExit("PlatformSupport font exception handler did not match expected 4.0.3 source")
+          platform_support.write_text(ps)
+          print("Configured browser font failures to expose their original FreeType exception")
+
+
 
 
           # WebGL cannot accept client-side vertex arrays. Route Noosa's dynamic
