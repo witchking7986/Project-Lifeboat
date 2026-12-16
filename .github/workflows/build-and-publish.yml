@@ -243,6 +243,49 @@ jobs:
           n = n.replace(old, "\t\tvertexPointers(vertices);")
           noosa.write_text(n)
 
+          # Preserve the original WebGL shader compiler log in browser errors.
+          # TeaVM's native Error wrapper otherwise hides the useful GLSL diagnostic.
+          shader = root / "SPD-classes/src/main/java/com/watabou/glwrap/Shader.java"
+          sh = shader.read_text()
+          old_shader = """\tprivate int handle;
+          
+          \tpublic Shader( int type ) {"""
+          new_shader = """\tprivate int handle;
+          \tprivate String sourceCode = "";
+          
+          \tpublic Shader( int type ) {"""
+          if old_shader in sh:
+              sh = sh.replace(old_shader, new_shader, 1)
+          elif "private String sourceCode = \"\";" not in sh:
+              raise SystemExit("Shader source field insertion point did not match")
+          old_source = """\tpublic void source( String src ) {
+          \t\tGdx.gl.glShaderSource( handle, src );
+          \t}"""
+          new_source = """\tpublic void source( String src ) {
+          \t\tsourceCode = src;
+          \t\tGdx.gl.glShaderSource( handle, src );
+          \t}"""
+          if old_source in sh:
+              sh = sh.replace(old_source, new_source, 1)
+          elif "sourceCode = src;" not in sh:
+              raise SystemExit("Shader.source() did not match expected source")
+          old_compile = """\t\tif (status.get() == Gdx.gl.GL_FALSE) {
+          \t\t\tthrow new Error( Gdx.gl.glGetShaderInfoLog( handle ) );
+          \t\t}"""
+          new_compile = """\t\tif (status.get() == Gdx.gl.GL_FALSE) {
+          \t\t\tString log = Gdx.gl.glGetShaderInfoLog( handle );
+          \t\t\tif (com.watabou.utils.DeviceCompat.isWeb()) {
+          \t\t\t\tthrow new RuntimeException("WebGL shader compilation failed: " + log + "\\nShader source:\\n" + sourceCode);
+          \t\t\t}
+          \t\t\tthrow new Error( log );
+          \t\t}"""
+          if old_compile in sh:
+              sh = sh.replace(old_compile, new_compile, 1)
+          elif "WebGL shader compilation failed:" not in sh:
+              raise SystemExit("Shader.compile() did not match expected source")
+          shader.write_text(sh)
+          print("Added browser GLSL compiler diagnostics including shader source")
+
           # The browser render callback is a native JavaScript event, not a TeaVM
           # coroutine. GameScene.destroy() must therefore never block on
           # actorThread.wait() in this environment. Interrupt the cooperative
