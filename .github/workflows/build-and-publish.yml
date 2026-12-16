@@ -255,11 +255,10 @@ jobs:
           \t\t\tt.setStackTrace(actorThread.getStackTrace());
           \t\t\tthrow new RuntimeException("timeout waiting for actor thread! ", t);
           \t\t}"""
-          new_destroy = """\t\t// Browser rendering runs from a native JavaScript callback, so it cannot
-          \t\t// suspend while waiting for the cooperative TeaVM actor thread.
+          new_destroy = """\t\t// Browser rendering runs from a native JavaScript callback. End the
+          \t\t// cooperative actor fiber without interrupting monitor unwinding.
           \t\tif (com.watabou.utils.DeviceCompat.isWeb()) {
-          \t\t\tActor.keepActorThreadAlive = false;
-          \t\t\tif (actorThread != null && actorThread.isAlive()) actorThread.interrupt();
+          \t\t\tendActorThread();
           \t\t} else if (!waitForActorThread( 4500, true )){
           \t\t\tThrowable t = new Throwable();
           \t\t\tt.setStackTrace(actorThread.getStackTrace());
@@ -288,8 +287,24 @@ jobs:
               gs = gs.replace(old_wait, new_wait, 1)
           elif "if (com.watabou.utils.DeviceCompat.isWeb())" not in gs:
               raise SystemExit("GameScene.waitForActorThread() did not match expected 4.0.3 source")
+          # On TeaVM, interrupting a cooperative thread while it is unwinding
+          # a synchronized block can trigger IllegalMonitorStateException.
+          # Signal the actor fiber through its monitor instead, as the known
+          # working TeaVM port does.
+          old_end = """\t\t\tActor.keepActorThreadAlive = false;
+          \t\t\tactorThread.interrupt();"""
+          new_end = """\t\t\tActor.keepActorThreadAlive = false;
+          \t\t\tif (com.watabou.utils.DeviceCompat.isWeb()) {
+          \t\t\t\tsynchronized (actorThread) { actorThread.notify(); }
+          \t\t\t} else {
+          \t\t\t\tactorThread.interrupt();
+          \t\t\t}"""
+          if old_end in gs:
+              gs = gs.replace(old_end, new_end, 1)
+          elif "synchronized (actorThread) { actorThread.notify(); }" not in gs:
+              raise SystemExit("GameScene.endActorThread() did not match expected 4.0.3 source")
           game_scene.write_text(gs)
-          print("Patched GameScene to avoid blocking TeaVM waits from browser callbacks")
+          print("Patched GameScene to end TeaVM actor fibers with notify rather than interrupt")
           PY
 
       - name: Set up Java 17
