@@ -159,7 +159,7 @@ jobs:
           platform_support = root / "SPD-classes/src/main/java/com/watabou/utils/PlatformSupport.java"
           ps = platform_support.read_text()
           old_font_setup = 'parameters.incremental = true;\n\t\t\tparameters.characters = "�";'
-          new_font_setup = """parameters.incremental = !DeviceCompat.isWeb();
+          new_font_setup = """parameters.incremental = true;
             if (DeviceCompat.isWeb()) {
                 StringBuilder browserGlyphs = new StringBuilder("�");
                 for (char glyph = 32; glyph <= 126; glyph++) browserGlyphs.append(glyph);
