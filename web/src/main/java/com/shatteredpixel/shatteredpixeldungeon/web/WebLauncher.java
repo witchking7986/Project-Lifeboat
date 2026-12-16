@@ -13,7 +13,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.web;
 
 import com.badlogic.gdx.Files;
-import com.github.xpenatan.gdx.teavm.backends.web.WebApplication;
 import com.github.xpenatan.gdx.teavm.backends.web.WebApplicationConfiguration;
 import com.watabou.noosa.Game;
 import com.watabou.utils.FileUtils;
@@ -31,12 +30,11 @@ public class WebLauncher {
         config.height = 0;
         config.storagePrefix = "shattered-pixel-dungeon";
         config.showDownloadLogs = true;
-        config.preloadListener = assetLoader -> assetLoader.loadScript("freetype.js");
         new LifeboatWebApplication(new WebShatteredPixelDungeon(new WebPlatformSupport()), config);
     }
 
     /** Show exceptions caught by libGDX's frame loop directly on the page. */
-    private static class LifeboatWebApplication extends WebApplication {
+    private static class LifeboatWebApplication extends FastWebApplication {
         LifeboatWebApplication(WebShatteredPixelDungeon game, WebApplicationConfiguration config) {
             super(game, config);
         }
