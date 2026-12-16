@@ -137,6 +137,16 @@ public class BuildWeb {
             }
             source = source.replaceAll("(var\\$1 = var\\$1\\.\\$this\\$\\d+\\.\\$curListener;\\n\\s+)(\\$ptr = 7;)",
                     "$1if (var\\$1 === null) return;\n        $2");
+            // Chrome treats file:// XHR responses as status 0 even when the local asset
+            // was read successfully. The TeaVM asset loader accepts only HTTP 200 by
+            // default, so permit a non-null local-file response in offline Chromebook builds.
+            String httpStatusCheck = "if ($status == 200) {";
+            String localFileStatusCheck = "if ($status == 200 || ($status == 0 && window.location.protocol === \"file:\" && $request.response != null)) {";
+            if (source.contains(httpStatusCheck)) {
+                source = source.replace(httpStatusCheck, localFileStatusCheck);
+            } else if (!source.contains(localFileStatusCheck)) {
+                throw new IllegalStateException("Unable to find TeaVM asset-loader HTTP status check");
+            }
             if (!source.equals(original)) Files.writeString(appJs.toPath(), source, StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException("Unable to patch TeaVM output", e); }
     }
